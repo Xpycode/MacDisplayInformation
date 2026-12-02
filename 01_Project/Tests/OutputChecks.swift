@@ -8,6 +8,7 @@ final class SimulatedDesk {
     var supports50 = true
     var connected = true
     var duplicate = false
+    var failRead = false
     var writeCount = 0
 
     static func mode(_ hz: Double, flags: UInt32 = 0) -> OutputMode {
@@ -52,17 +53,27 @@ struct OutputChecks {
         let desk = SimulatedDesk()
         desk.connected = false
         var remembered = 0
-        let inventory = DisplayInventory(read: desk.read, write: desk.apply) { remembered += 1 }
+        let inventory = DisplayInventory(read: {
+            if desk.failRead { throw SystemDisplays.Failure("Simulated read failure") }
+            return desk.read()
+        }, write: desk.apply) { remembered += 1 }
+        var title = ""
+        let subscription = inventory.menuBarTitle.sink { title = $0 }
+        defer { subscription.cancel() }
         inventory.refresh()
+        precondition(title == "Lynx offline")
         precondition(!inventory.hasSeenLynx && remembered == 0 && inventory.readings.count == 1)
         desk.connected = true
         inventory.refresh()
+        precondition(title == "Lynx mirrored")
         let restore = inventory.outputs[0].change(in: inventory.readings)!
         precondition(desk.writeCount == 0)
         await inventory.apply(restore, to: 2)
+        precondition(title == "Lynx 60 Hz")
         precondition(inventory.outputs[0].extended && desk.rate == 60 && inventory.message == nil)
         let rateChange = inventory.outputs[0].change(in: inventory.readings)!
         await inventory.apply(rateChange, to: 2)
+        precondition(title == "Lynx 50 Hz")
         precondition(inventory.outputs[0].mode?.is50Hz == true && inventory.message == nil)
         precondition(inventory.outputs[0].change(in: inventory.readings) == nil)
         await inventory.apply(rateChange, to: 2)
@@ -71,14 +82,24 @@ struct OutputChecks {
         desk.rate = 59.94
         desk.supports50 = false
         inventory.refresh()
+        precondition(title == "Lynx " + inventory.outputs[0].frequency)
+        desk.rate = 0
+        inventory.refresh()
+        precondition(title == "Lynx rate unknown")
         precondition(inventory.outputs[0].change(in: inventory.readings) == nil)
         await inventory.apply(rateChange, to: 2)
         desk.supports50 = true
         desk.duplicate = true
         await inventory.apply(rateChange, to: 2)
+        precondition(title == "2 Lynx outputs")
+        desk.failRead = true
+        inventory.refresh()
+        precondition(title == "Lynx unavailable")
+        desk.failRead = false
         desk.connected = false
         await inventory.apply(rateChange, to: 2)
         precondition(desk.writeCount == 2 && inventory.outputs.isEmpty)
+        precondition(title == "Lynx offline")
 
         precondition(inventory.hasSeenLynx && remembered == 1)
         let reopened = DisplayInventory(read: desk.read, write: desk.apply, hasSeenLynx: true)

@@ -10,6 +10,8 @@ The panel starts with the connected displays. Once the app sees a Lynx on this M
 
 Open the app on the operator’s monitor. The Lynx CHD1802 card shows the Mac’s HDMI refresh rate and desktop role. **50 Hz · Extended** is the intended state. Confirm the picture and recording at the SDI recorder.
 
+Choose **View → Show Lynx in Menu Bar** for a readout while another app is active. An extended output shows its refresh rate, such as **Lynx 50 Hz**. Other states include **Lynx mirrored** and **Lynx offline**. Click the readout to bring the panel forward. The readout starts off and remembers your choice across launches.
+
 1. If the card says **Not detected**, open Control Center → **Screen Mirroring** (**Bildschirmsynchronisierung**). Select **Lynx CHD1802** and extend the desktop.
 2. If the Lynx is already online and mirrored, click **Restore second display**. On a two-screen desk this can also restore the operator monitor as primary when the Lynx has become primary.
 3. If the extended output has the wrong refresh rate, click **Set to 50 Hz**. This action appears when macOS offers a matching mode at the current resolution, scaling and scan type. **Unreported** means macOS supplied no rate.

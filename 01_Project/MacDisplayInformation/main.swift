@@ -1,10 +1,14 @@
 import AppKit
+import Combine
 import SwiftUI
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private let inventory = DisplayInventory()
     private var window: NSWindow?
+    private let readoutPreference = "showLynxInMenuBar"
+    private var readoutItem: NSStatusItem?
+    private var readoutSubscription: AnyCancellable?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         buildMenu()
@@ -29,6 +33,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         panel.setFrameAutosaveName("DisplayPanel")
         window = panel
         refresh()
+        updateReadout()
         NotificationCenter.default.addObserver(self, selector: #selector(refresh),
             name: NSApplication.didChangeScreenParametersNotification, object: nil)
         CGDisplayRegisterReconfigurationCallback(displayChanged, nil)
@@ -57,6 +62,31 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc func refresh() { inventory.refresh() }
 
+    @objc private func toggleReadout(_ sender: NSMenuItem) {
+        UserDefaults.standard.set(readoutItem == nil, forKey: readoutPreference)
+        updateReadout()
+        sender.state = readoutItem == nil ? .off : .on
+    }
+
+    private func updateReadout() {
+        guard UserDefaults.standard.bool(forKey: readoutPreference) else {
+            readoutSubscription = nil
+            if let readoutItem { NSStatusBar.system.removeStatusItem(readoutItem) }
+            readoutItem = nil
+            return
+        }
+        let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+        readoutItem = item
+        guard let button = item.button else { return }
+        button.target = self
+        button.action = #selector(showPanel)
+        button.toolTip = "Show Display Panel"
+        readoutSubscription = inventory.menuBarTitle.sink { title in
+            button.title = title
+            button.setAccessibilityLabel("\(title), Show Display Panel")
+        }
+    }
+
     @objc private func showPanel() {
         window?.level = .normal
         if window?.isMiniaturized == true { window?.deminiaturize(nil) }
@@ -80,6 +110,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                                       ("Refresh Displays", #selector(refresh), "r")] {
             view.addItem(withTitle: title, action: action, keyEquivalent: key).target = self
         }
+        let toggle = view.addItem(withTitle: "Show Lynx in Menu Bar", action: #selector(toggleReadout(_:)), keyEquivalent: "")
+        toggle.target = self
+        toggle.state = UserDefaults.standard.bool(forKey: readoutPreference) ? .on : .off
         view.addItem(withTitle: "Close Window", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
         NSApp.mainMenu = bar
     }

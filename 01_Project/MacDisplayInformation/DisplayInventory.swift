@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 @preconcurrency import ColorSync
 
 struct OutputMode: Equatable {
@@ -92,8 +93,9 @@ extension DisplayReading {
 
 @MainActor
 final class DisplayInventory: ObservableObject {
-    @Published private(set) var readings: [DisplayReading] = []
-    @Published private(set) var readFailed = false
+    @Published private var onlineReadings: [DisplayReading]? = nil
+    var readings: [DisplayReading] { onlineReadings ?? [] }
+    var readFailed: Bool { onlineReadings == nil }
     @Published private(set) var message: String?
     @Published private(set) var applying = false
 
@@ -125,6 +127,18 @@ final class DisplayInventory: ObservableObject {
 
     var outputs: [DisplayReading] { readings.filter(\.isLynx) }
 
+    var menuBarTitle: AnyPublisher<String, Never> {
+        $onlineReadings.map { readings in
+            guard let readings else { return "Lynx unavailable" }
+            let outputs = readings.filter(\.isLynx)
+            guard let output = outputs.first else { return "Lynx offline" }
+            guard outputs.count == 1 else { return "\(outputs.count) Lynx outputs" }
+            guard output.extended else { return "Lynx " + output.role.lowercased() }
+            guard let rate = output.mode?.hz, rate > 0 else { return "Lynx rate unknown" }
+            return "Lynx " + output.frequency
+        }.removeDuplicates().eraseToAnyPublisher()
+    }
+
     func refresh() {
         do {
             let previousIDs = outputs.map(\.id)
@@ -133,12 +147,10 @@ final class DisplayInventory: ObservableObject {
                 hasSeenLynx = true
                 rememberLynx()
             }
-            readings = online
+            onlineReadings = online
             if previousIDs != outputs.map(\.id) { message = nil }
-            readFailed = false
         } catch {
-            readings = []
-            readFailed = true
+            onlineReadings = nil
             message = nil
         }
     }

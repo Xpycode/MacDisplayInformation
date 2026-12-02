@@ -10,10 +10,12 @@
 		2C9D2F9B8F45D668131E87F9 /* main.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC2A4E0A83E4DFC47367FA24 /* main.swift */; };
 		5F052121E8820BFA77BFEA57 /* DisplayPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0ABBA4315ADFBF1D1B499FB3 /* DisplayPanel.swift */; };
 		9BB20B66455B87B40A7C4327 /* DisplayInventory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 80D94C6BB6E6CA7DB31E0851 /* DisplayInventory.swift */; };
+		E337E92F085E8C49AD998539 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 1882E5F769DE20D6A5769CC7 /* Assets.xcassets */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
 		0ABBA4315ADFBF1D1B499FB3 /* DisplayPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DisplayPanel.swift; sourceTree = "<group>"; };
+		1882E5F769DE20D6A5769CC7 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		213B3D670F588CA1398C131E /* MacDisplayInformation.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = MacDisplayInformation.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		80D94C6BB6E6CA7DB31E0851 /* DisplayInventory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DisplayInventory.swift; sourceTree = "<group>"; };
 		DC2A4E0A83E4DFC47367FA24 /* main.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = main.swift; sourceTree = "<group>"; };
@@ -39,6 +41,7 @@
 		8935ADC080B31A29D0B1DCF1 /* MacDisplayInformation */ = {
 			isa = PBXGroup;
 			children = (
+				1882E5F769DE20D6A5769CC7 /* Assets.xcassets */,
 				80D94C6BB6E6CA7DB31E0851 /* DisplayInventory.swift */,
 				0ABBA4315ADFBF1D1B499FB3 /* DisplayPanel.swift */,
 				DC2A4E0A83E4DFC47367FA24 /* main.swift */,
@@ -54,6 +57,7 @@
 			buildConfigurationList = 883E165293442D9F9B5AEA47 /* Build configuration list for PBXNativeTarget "MacDisplayInformation" */;
 			buildPhases = (
 				B00C2F13BA47282B878B1BB8 /* Sources */,
+				3C3F68BDB97508508E180F74 /* Resources */,
 			);
 			buildRules = (
 			);
@@ -99,6 +103,17 @@
 			);
 		};
 /* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		3C3F68BDB97508508E180F74 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				E337E92F085E8C49AD998539 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
 		B00C2F13BA47282B878B1BB8 /* Sources */ = {
@@ -166,7 +181,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 4;
+				CURRENT_PROJECT_VERSION = 6;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				DEVELOPMENT_TEAM = FDMSRXXN73;
 				ENABLE_HARDENED_RUNTIME = YES;
@@ -235,7 +250,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 4;
+				CURRENT_PROJECT_VERSION = 6;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = FDMSRXXN73;
 				ENABLE_HARDENED_RUNTIME = YES;
