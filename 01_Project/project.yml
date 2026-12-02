@@ -1,0 +1,30 @@
+name: MacDisplayInformation
+options:
+  deploymentTarget:
+    macOS: '13.0'
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: '6.0'
+    DEVELOPMENT_TEAM: FDMSRXXN73
+    CODE_SIGN_STYLE: Automatic
+    ENABLE_HARDENED_RUNTIME: YES
+    GENERATE_INFOPLIST_FILE: YES
+    MARKETING_VERSION: '0.1'
+    CURRENT_PROJECT_VERSION: '4'
+targets:
+  MacDisplayInformation:
+    type: application
+    platform: macOS
+    sources: [MacDisplayInformation]
+    settings:
+      base:
+        PRODUCT_NAME: Mac Display Information
+        PRODUCT_BUNDLE_IDENTIFIER: com.lucesumbrarum.MacDisplayInformation
+        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.utilities
+        INFOPLIST_KEY_NSHumanReadableCopyright: Copyright © 2026 Luces Umbrarum. All rights reserved.
+schemes:
+  MacDisplayInformation:
+    build:
+      targets:
+        MacDisplayInformation: all

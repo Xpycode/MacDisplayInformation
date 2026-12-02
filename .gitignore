@@ -1,0 +1,162 @@
+# === macOS ===
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+.Spotlight-V100
+.Trashes
+
+# === Xcode ===
+# NOTE: the /project.xcworkspace/ and /xcuserdata/ patterns below have a mid-pattern slash, which
+# git anchors to the directory holding this .gitignore. Since the universal rule puts the
+# .xcodeproj under 01_Project/ (not the repo root where this file lives), un-prefixed patterns
+# NEVER match — confirmed via `git check-ignore` 2026-07-10 (Transcoder/Winch bootstrap). The **/
+# prefix makes them match at any depth.
+**/*.xcodeproj/project.xcworkspace/
+**/*.xcodeproj/xcuserdata/
+**/*.xcworkspace/xcuserdata/
+xcuserdata/
+DerivedData/
+build/
+*.moved-aside
+*.pbxuser
+!default.pbxuser
+*.mode1v3
+!default.mode1v3
+*.mode2v3
+!default.mode2v3
+*.perspectivev3
+!default.perspectivev3
+*.hmap
+*.ipa
+*.dSYM.zip
+*.dSYM
+timeline.xctimeline
+playground.xcworkspace
+.build/
+*.xcuserstate
+*.xcscmblueprint
+*.xccheckout
+
+# === Swift Package Manager ===
+.swiftpm/
+Packages/
+Package.pins
+Package.resolved
+
+# === CocoaPods / Carthage ===
+Pods/
+Carthage/Build/
+
+# === Build Outputs ===
+04_Exports/
+*.dmg
+*.app
+*.o
+*.a
+
+# === Design Assets (Optional - uncomment if not tracking) ===
+# 02_Design/
+# *.afdesign
+# *.af
+# *.icon
+# *Exports/
+
+# === Debug / Profiling ===
+*.ips
+*.trace
+*.crash
+Instruments/
+
+# === Temporary / Planning Files ===
+*PLAN*.md
+*CHECKLIST*.md
+code-review*.md
+SESSION-LOG*.md
+fix-plan*.md
+*-addition.md
+TODO-*.md
+
+# === Claude / AI Tools ===
+.claude/
+.serena/
+.aider*
+.gemini*
+
+# === Python ===
+venv/
+__pycache__/
+*.pyc
+*.pyo
+.env
+
+# === Node ===
+node_modules/
+npm-debug.log
+yarn-error.log
+pnpm-debug.log
+.pnpm-store/
+.npm/
+.yarn/cache/
+.yarn/build-state.yml
+.yarn/install-state.gz
+
+# === Next.js ===
+.next/
+out/
+next-env.d.ts
+
+# === Vite / Astro / SvelteKit ===
+dist/
+build/
+.astro/
+.svelte-kit/
+.vite/
+
+# === Vercel ===
+.vercel/
+
+# === Web Build Output (generic) ===
+public/build/
+*.bundle.js
+*.bundle.css
+*.map
+
+# === Strato / lftp deploy ===
+*.PRE-RE-MIGRATE.bak
+*.pre-merge-backup
+_path-probe.php
+.lftp-cache/
+
+# === libSQL / Turso ===
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+04_Data/*.db
+
+# === IDE ===
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# === Secrets ===
+*.pem
+*.key
+.env
+.env.local
+.env.*.local
+.env.production
+.env.development
+.htpasswd
+credentials.json
+secrets.json
+
+# Local workstation references and development handoffs
+/03_Screenshots/Reference/
+/AGENTS.md
+/docs/PROJECT_STATE.md
+/docs/TASKS.md
+/docs/sessions/
