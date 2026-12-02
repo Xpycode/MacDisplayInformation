@@ -68,6 +68,19 @@ struct DisplayReading: Identifiable {
 enum OutputChange: Equatable {
     case restore(detach: [CGDirectDisplayID], newMain: CGDirectDisplayID?, x: Int32, y: Int32)
     case rate(OutputMode)
+    case mirror(source: CGDirectDisplayID)
+    case separate(x: Int32, y: Int32)
+    case main([Placement])
+}
+
+struct Placement: Equatable {
+    let id: CGDirectDisplayID
+    let x, y: Int32
+}
+
+struct Arrangement {
+    let title: String
+    let change: OutputChange
 }
 
 extension DisplayReading {
@@ -91,12 +104,44 @@ extension DisplayReading {
     }
 }
 
+extension DisplayReading {
+    // The Lynx keeps its own two actions and is never offered as a mirror source.
+    func arrangements(in displays: [DisplayReading]) -> [Arrangement] {
+        guard !isLynx, !asleep else { return [] }
+        let others = displays.filter { $0.id != id && $0.active && !$0.asleep && $0.mirrors == 0 }
+        if mirrors != 0 {
+            guard let edge = others.map(\.bounds.maxX).max(), let x = Int32(exactly: edge) else { return [] }
+            return [Arrangement(title: "Use As Separate Display", change: .separate(x: x, y: 0))]
+        }
+        guard active else { return [] }
+        var options: [Arrangement] = []
+        if !main {
+            // Quartz makes the display at the origin the main display. Mirrors follow their source.
+            let moved = ([self] + others).compactMap { display -> Placement? in
+                guard let x = Int32(exactly: display.bounds.minX - bounds.minX),
+                      let y = Int32(exactly: display.bounds.minY - bounds.minY) else { return nil }
+                return Placement(id: display.id, x: x, y: y)
+            }
+            if moved.count == others.count + 1 {
+                options.append(Arrangement(title: "Make Main Display", change: .main(moved)))
+            }
+        }
+        if !inMirrorSet {
+            options += others.filter { !$0.isLynx }.map {
+                Arrangement(title: "Mirror \($0.name)", change: .mirror(source: $0.id))
+            }
+        }
+        return options
+    }
+}
+
 @MainActor
 final class DisplayInventory: ObservableObject {
     @Published private var onlineReadings: [DisplayReading]? = nil
     var readings: [DisplayReading] { onlineReadings ?? [] }
     var readFailed: Bool { onlineReadings == nil }
     @Published private(set) var message: String?
+    private(set) var messageID: CGDirectDisplayID?
     @Published private(set) var applying = false
 
     private let read: @MainActor () throws -> [DisplayReading]
@@ -141,14 +186,14 @@ final class DisplayInventory: ObservableObject {
 
     func refresh() {
         do {
-            let previousIDs = outputs.map(\.id)
+            let previousIDs = readings.map(\.id)
             let online = try read()
             if !hasSeenLynx && online.contains(where: \.isLynx) {
                 hasSeenLynx = true
                 rememberLynx()
             }
             onlineReadings = online
-            if previousIDs != outputs.map(\.id) { message = nil }
+            if previousIDs != online.map(\.id) { message = nil }
         } catch {
             onlineReadings = nil
             message = nil
@@ -160,8 +205,8 @@ final class DisplayInventory: ObservableObject {
         applying = true
         defer { applying = false }
         refresh()
-        guard outputs.count == 1, let output = outputs.first, output.id == id,
-              output.change(in: readings) == change else {
+        messageID = id
+        guard offers(change, to: id) else {
             message = "The display setup changed. Check the current output before trying again."
             return
         }
@@ -170,13 +215,7 @@ final class DisplayInventory: ObservableObject {
             try write(id, change)
             for _ in 0..<6 {
                 refresh()
-                if let current = outputs.first, outputs.count == 1, current.id == id, current.extended {
-                    switch change {
-                    case .restore: return
-                    case .rate(let requested):
-                        if let mode = current.mode, mode.is50Hz, mode.matchesFormat(of: requested) { return }
-                    }
-                }
+                if confirms(change, on: id) { return }
                 try await Task.sleep(for: .milliseconds(250))
             }
             refresh()
@@ -184,6 +223,33 @@ final class DisplayInventory: ObservableObject {
         } catch {
             refresh()
             message = error.localizedDescription
+        }
+    }
+
+    private func offers(_ change: OutputChange, to id: CGDirectDisplayID) -> Bool {
+        guard let display = readings.first(where: { $0.id == id }) else { return false }
+        switch change {
+        case .restore, .rate:
+            return outputs.count == 1 && display.change(in: readings) == change
+        case .mirror, .separate, .main:
+            return display.arrangements(in: readings).contains { $0.change == change }
+        }
+    }
+
+    private func confirms(_ change: OutputChange, on id: CGDirectDisplayID) -> Bool {
+        guard let current = readings.first(where: { $0.id == id }) else { return false }
+        switch change {
+        case .restore:
+            return outputs.count == 1 && current.extended
+        case .rate(let requested):
+            guard outputs.count == 1, current.extended, let mode = current.mode else { return false }
+            return mode.is50Hz && mode.matchesFormat(of: requested)
+        case .mirror(let source):
+            return current.mirrors == source
+        case .separate:
+            return current.mirrors == 0 && current.active
+        case .main:
+            return current.main
         }
     }
 }
@@ -257,6 +323,15 @@ enum SystemDisplays {
                     throw Failure("The 50 Hz mode is no longer available.")
                 }
                 try check(CGConfigureDisplayWithDisplayMode(config, id, mode, nil))
+            case .mirror(let source):
+                try check(CGConfigureDisplayMirrorOfDisplay(config, id, source))
+            case .separate(let x, let y):
+                try check(CGConfigureDisplayMirrorOfDisplay(config, id, kCGNullDirectDisplay))
+                try check(CGConfigureDisplayOrigin(config, id, x, y))
+            case .main(let placements):
+                for place in placements {
+                    try check(CGConfigureDisplayOrigin(config, place.id, place.x, place.y))
+                }
             }
         } catch {
             CGCancelDisplayConfiguration(config)

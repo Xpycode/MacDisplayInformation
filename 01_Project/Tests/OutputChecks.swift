@@ -40,6 +40,62 @@ final class SimulatedDesk {
         case .rate(let mode):
             precondition(!mirrored && supports50)
             rate = mode.hz
+        case .mirror, .separate, .main:
+            preconditionFailure("The ingest desk fixture has no arrangement writer.")
+        }
+    }
+
+    func inventory() -> DisplayInventory { DisplayInventory(read: read, write: apply) }
+}
+
+// Three ordinary displays plus an optional Lynx, with the arrangement rules Quartz applies.
+@MainActor
+final class SimulatedArrangement {
+    struct Screen {
+        let id: CGDirectDisplayID
+        let name: String
+        var x: CGFloat
+        var mirrors: CGDirectDisplayID = 0
+    }
+
+    var screens = [Screen(id: 1, name: "Built-in display", x: 0),
+                   Screen(id: 2, name: "Studio monitor", x: 1920),
+                   Screen(id: 3, name: "Wall display", x: 3840),
+                   Screen(id: 4, name: "Lynx CHD1802", x: 5760)]
+    var writeCount = 0
+    var ignoreWrites = false
+
+    func read() -> [DisplayReading] {
+        screens.map { screen in
+            let source = screens.first { $0.id == screen.mirrors }
+            let x = source?.x ?? screen.x
+            return DisplayReading(id: screen.id, name: screen.name, builtIn: screen.id == 1,
+                                  main: screen.mirrors == 0 && x == 0, active: screen.mirrors == 0, asleep: false,
+                                  inMirrorSet: screen.mirrors != 0 || screens.contains { $0.mirrors == screen.id },
+                                  mirrors: screen.mirrors, bounds: CGRect(x: x, y: 0, width: 1920, height: 1080),
+                                  mode: SimulatedDesk.mode(60), mode50: nil)
+        }
+    }
+
+    func apply(_ id: CGDirectDisplayID, _ change: OutputChange) {
+        writeCount += 1
+        guard !ignoreWrites, let index = screens.firstIndex(where: { $0.id == id }) else { return }
+        switch change {
+        case .mirror(let source):
+            let wasMain = screens[index].x == 0
+            screens[index].mirrors = source
+            if wasMain, let shift = screens.first(where: { $0.id == source })?.x {
+                for other in screens.indices where screens[other].mirrors == 0 { screens[other].x -= shift }
+            }
+        case .separate(let x, _):
+            screens[index].mirrors = 0
+            screens[index].x = CGFloat(x)
+        case .main(let placements):
+            for place in placements {
+                screens[screens.firstIndex { $0.id == place.id }!].x = CGFloat(place.x)
+            }
+        case .restore, .rate:
+            preconditionFailure("The arrangement fixture has no Lynx writer.")
         }
     }
 
@@ -111,7 +167,43 @@ struct OutputChecks {
             .matchesFormat(of: SimulatedDesk.mode(60)))
         precondition(!DisplayReading.matchesLynxName("Lynx CHD18020"))
         precondition(DisplayReading.matchesLynxName("LYNX CHD 1802"))
+
+        let room = SimulatedArrangement()
+        let arranged = room.inventory()
+        arranged.refresh()
+        func options(_ id: CGDirectDisplayID) -> [Arrangement] {
+            arranged.readings.first { $0.id == id }!.arrangements(in: arranged.readings)
+        }
+        func reading(_ id: CGDirectDisplayID) -> DisplayReading { arranged.readings.first { $0.id == id }! }
+        precondition(options(1).map(\.title) == ["Mirror Studio monitor", "Mirror Wall display"])
+        precondition(options(3).map(\.title) == ["Make Main Display", "Mirror Built-in display", "Mirror Studio monitor"])
+        precondition(options(4).isEmpty)
+
+        let mirror = options(3)[1].change
+        await arranged.apply(mirror, to: 3)
+        precondition(reading(3).role == "Mirrored" && reading(1).role == "Mirror source" && arranged.message == nil)
+        precondition(options(1).isEmpty)
+        precondition(options(2).map(\.title) == ["Make Main Display", "Mirror Built-in display"])
+        await arranged.apply(mirror, to: 3)
+        precondition(room.writeCount == 1 && arranged.message != nil && arranged.messageID == 3)
+
+        let separate = options(3)
+        precondition(separate.map(\.title) == ["Use As Separate Display"])
+        precondition(separate[0].change == .separate(x: 7680, y: 0))
+        await arranged.apply(separate[0].change, to: 3)
+        precondition(reading(3).extended && reading(3).bounds.minX == 7680 && arranged.message == nil)
+
+        let makeMain = options(2)[0].change
+        await arranged.apply(makeMain, to: 2)
+        precondition(reading(2).main && !reading(1).main && reading(1).bounds.minX == -1920)
+        precondition(reading(4).bounds.minX == 3840 && room.writeCount == 3)
+        precondition(!options(2).contains { $0.title == "Make Main Display" })
+
+        room.ignoreWrites = true
+        await arranged.apply(options(1)[0].change, to: 1)
+        precondition(room.writeCount == 4 && !reading(1).main && arranged.message?.contains("not confirmed") == true)
         print("Passed restore, 50 Hz, stale request, unsupported mode, duplicate output, disconnect and format checks.")
+        print("Passed mirror, separate display, main display, stale arrangement and unconfirmed arrangement checks.")
     }
 }
 #endif

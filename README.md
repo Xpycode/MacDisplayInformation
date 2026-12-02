@@ -4,6 +4,10 @@ A small macOS desktop panel that shows the current mode of each online display. 
 
 Each display has a name, desktop role, mode size in pixels, effective “looks like” size, and refresh rate when macOS reports one. Mode pixels refer to the current rendering mode and can differ from a panel’s physical pixel count. The list refreshes when the display configuration changes. Press Command-R for a manual refresh.
 
+## Arranging displays
+
+Each ordinary display card offers the changes that apply to it. **Make Main Display** moves the menu bar to that display. **Mirror** followed by a display name makes the card’s display show that display’s picture, and becomes a **Mirror** pull-down when there is more than one choice. **Use As Separate Display** ends mirroring and places the display to the right of the others. Changes apply to the active login session. Connect AirPlay and Sidecar targets in Control Center first.
+
 ## Ingest desk
 
 The panel starts with the connected displays. Once the app sees a Lynx on this Mac, it remembers that observation for this user and shows the ingest card on subsequent launches, including when the converter is offline.
